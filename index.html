@@ -4,474 +4,1058 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DriveSpatial: A Benchmark for Spatiotemporal Intelligence in VLMs for Autonomous Driving</title>
+  <meta name="description" content="DriveSpatial is a benchmark of 15.6K human-verified QA pairs across 20 tasks and five large-scale autonomous driving datasets, evaluating spatiotemporal intelligence in Vision-Language Models." />
+
+  <!-- Social preview -->
+  <meta property="og:title" content="DriveSpatial: A Benchmark for Spatiotemporal Intelligence in VLMs for Autonomous Driving" />
+  <meta property="og:description" content="15.6K human-verified QA pairs · 20 tasks · 5 AD datasets · 15 VLMs evaluated. The strongest model still trails humans by 28.4 points." />
+  <meta property="og:image" content="assets/teaser.png" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    /* ══════════════════════════════════════════════
+       Design tokens
+       ══════════════════════════════════════════════ */
+    :root {
+      --bg:            #ffffff;
+      --bg-sunken:     #f6f7f9;
+      --bg-raised:     #ffffff;
+      --bg-hero:       #fafbfc;
+      --ink:           #14171f;
+      --ink-soft:      #3d4351;
+      --ink-muted:     #6b7280;
+      --ink-faint:     #9aa1ad;
+      --line:          #e4e7ec;
+      --line-strong:   #cfd4dc;
+
+      --accent:        #2563eb;
+      --accent-soft:   #eff4ff;
+
+      /* Ability palette */
+      --const:  #c2410c;  --const-bg:  #fff4ed;  --const-line: #fbd5bd;
+      --unders: #1d6ea8;  --unders-bg: #eef6fd;  --unders-line:#bfdcf2;
+      --reas:   #9a6b0f;  --reas-bg:   #fdf7e8;  --reas-line:  #f0dcae;
+      --gen:    #15803d;  --gen-bg:    #edf9f1;  --gen-line:   #bfe6cd;
+
+      --radius:        14px;
+      --shadow-sm:     0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06);
+      --shadow-md:     0 4px 12px rgba(16,24,40,.06), 0 2px 4px rgba(16,24,40,.04);
+      --shadow-lg:     0 18px 40px -12px rgba(16,24,40,.18), 0 4px 10px rgba(16,24,40,.05);
+
+      --sans:  'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+      --mono:  'JetBrains Mono', 'SF Mono', 'Courier New', monospace;
+
+      --maxw: 940px;
+    }
+
+    :root[data-theme="dark"] {
+      --bg:            #0e1116;
+      --bg-sunken:     #141922;
+      --bg-raised:     #161b24;
+      --bg-hero:       #10141b;
+      --ink:           #e8ebf0;
+      --ink-soft:      #c2c8d4;
+      --ink-muted:     #939cad;
+      --ink-faint:     #6e7686;
+      --line:          #242b37;
+      --line-strong:   #333c4c;
+
+      --accent:        #6f9bff;
+      --accent-soft:   #17203a;
+
+      --const:  #f0906a;  --const-bg:  #2a1a14;  --const-line: #4a2c1f;
+      --unders: #74b6ea;  --unders-bg: #131f2c;  --unders-line:#22384c;
+      --reas:   #e0b855;  --reas-bg:   #262013;  --reas-line:  #46381c;
+      --gen:    #64c98c;  --gen-bg:    #12251a;  --gen-line:   #1f4230;
+
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.4);
+      --shadow-md: 0 4px 12px rgba(0,0,0,.35);
+      --shadow-lg: 0 18px 40px -12px rgba(0,0,0,.6);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg:            #0e1116;
+        --bg-sunken:     #141922;
+        --bg-raised:     #161b24;
+        --bg-hero:       #10141b;
+        --ink:           #e8ebf0;
+        --ink-soft:      #c2c8d4;
+        --ink-muted:     #939cad;
+        --ink-faint:     #6e7686;
+        --line:          #242b37;
+        --line-strong:   #333c4c;
+
+        --accent:        #6f9bff;
+        --accent-soft:   #17203a;
+
+        --const:  #f0906a;  --const-bg:  #2a1a14;  --const-line: #4a2c1f;
+        --unders: #74b6ea;  --unders-bg: #131f2c;  --unders-line:#22384c;
+        --reas:   #e0b855;  --reas-bg:   #262013;  --reas-line:  #46381c;
+        --gen:    #64c98c;  --gen-bg:    #12251a;  --gen-line:   #1f4230;
+
+        --shadow-sm: 0 1px 2px rgba(0,0,0,.4);
+        --shadow-md: 0 4px 12px rgba(0,0,0,.35);
+        --shadow-lg: 0 18px 40px -12px rgba(0,0,0,.6);
+      }
+    }
+
+    /* ══════════════════════════════════════════════
+       Base
+       ══════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; -webkit-text-size-adjust: 100%; }
 
     body {
-      font-family: Georgia, 'Times New Roman', serif;
-      background: #fff;
-      color: #111;
-      font-size: 16px;
-      line-height: 1.65;
+      font-family: var(--serif);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 17px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
     }
 
-    .container {
-      max-width: 900px;
-      margin: 0 auto;
-      padding: 48px 24px 80px;
+    ::selection { background: var(--accent); color: #fff; }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+
+    /* ── Scroll progress ── */
+    #progress {
+      position: fixed; top: 0; left: 0; height: 2px; width: 0;
+      background: linear-gradient(90deg, var(--accent), var(--gen));
+      z-index: 200; transition: width .1s linear;
     }
 
-    /* ── Header ── */
+    /* ══════════════════════════════════════════════
+       Nav
+       ══════════════════════════════════════════════ */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 150;
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: saturate(180%) blur(14px);
+      -webkit-backdrop-filter: saturate(180%) blur(14px);
+      border-bottom: 1px solid transparent;
+      transform: translateY(-100%);
+      transition: transform .35s cubic-bezier(.4,0,.2,1), border-color .35s;
+    }
+    nav.visible { transform: translateY(0); border-bottom-color: var(--line); }
+
+    .nav-inner {
+      max-width: var(--maxw); margin: 0 auto; padding: 0 24px;
+      height: 56px; display: flex; align-items: center; gap: 8px;
+    }
+    .nav-brand {
+      font-family: var(--sans); font-weight: 700; font-size: 15px;
+      color: var(--ink); letter-spacing: -.01em; white-space: nowrap;
+      margin-right: auto;
+    }
+    .nav-brand:hover { text-decoration: none; }
+    .nav-links {
+      display: flex; gap: 2px;
+      font-family: var(--sans); font-size: 13px; font-weight: 500;
+    }
+    .nav-links a {
+      color: var(--ink-muted); padding: 6px 11px; border-radius: 7px;
+      transition: color .18s, background .18s;
+    }
+    .nav-links a:hover { color: var(--ink); background: var(--bg-sunken); text-decoration: none; }
+    .nav-links a.active { color: var(--accent); background: var(--accent-soft); }
+    @media (max-width: 760px) { .nav-links { display: none; } }
+
+    .theme-btn {
+      flex: none; margin-left: 6px;
+      width: 34px; height: 34px; border-radius: 9px;
+      border: 1px solid var(--line); background: var(--bg-raised);
+      color: var(--ink-muted); cursor: pointer;
+      display: grid; place-items: center;
+      transition: color .18s, border-color .18s, transform .18s;
+    }
+    .theme-btn:hover { color: var(--ink); border-color: var(--line-strong); transform: translateY(-1px); }
+    .theme-btn svg { width: 16px; height: 16px; }
+
+    /* ══════════════════════════════════════════════
+       Hero
+       ══════════════════════════════════════════════ */
+    header.hero {
+      position: relative;
+      padding: 92px 0 56px;
+      background: var(--bg-hero);
+      border-bottom: 1px solid var(--line);
+      overflow: hidden;
+    }
+    header.hero::before {
+      content: ''; position: absolute; inset: 0;
+      background-image:
+        linear-gradient(to right, var(--line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+      background-size: 56px 56px;
+      opacity: .55;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 20%, transparent 78%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 20%, transparent 78%);
+      pointer-events: none;
+    }
+    header.hero::after {
+      content: ''; position: absolute; top: -190px; left: 50%;
+      width: 900px; height: 470px; transform: translateX(-50%);
+      background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
+      filter: blur(20px); pointer-events: none;
+    }
+    .hero-inner { position: relative; z-index: 1; text-align: center; }
+
+    .venue-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--sans); font-size: 12px; font-weight: 600;
+      letter-spacing: .045em; text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+      padding: 5px 14px; border-radius: 100px; margin-bottom: 26px;
+    }
+    .venue-pill .dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+
     h1 {
-      font-size: 26px;
-      font-weight: bold;
-      text-align: center;
-      margin-bottom: 18px;
-      line-height: 1.3;
+      font-family: var(--serif);
+      font-size: clamp(30px, 5.2vw, 46px);
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: -.022em;
+      margin-bottom: 12px;
+      text-wrap: balance;
+    }
+    h1 .mark {
+      background: linear-gradient(180deg, transparent 62%, color-mix(in srgb, var(--accent) 28%, transparent) 62%);
+      padding: 0 2px;
+    }
+    .subtitle {
+      font-family: var(--sans);
+      font-size: clamp(14px, 2.2vw, 17px);
+      color: var(--ink-muted);
+      max-width: 680px; margin: 0 auto 30px;
+      text-wrap: balance;
     }
 
     .authors {
-      text-align: center;
-      font-size: 15px;
-      margin-bottom: 6px;
+      font-family: var(--sans);
+      font-size: 15px; font-weight: 500;
+      color: var(--ink-soft);
+      max-width: 800px; margin: 0 auto 16px;
+      line-height: 1.85;
     }
+    .authors sup { color: var(--accent); font-weight: 600; font-size: 10px; }
 
     .affiliations {
-      text-align: center;
-      font-size: 13px;
-      color: #555;
-      margin-bottom: 24px;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+      font-family: var(--sans); font-size: 12.5px; color: var(--ink-muted);
+      margin-bottom: 34px;
     }
+    .affiliations span {
+      background: var(--bg-raised); border: 1px solid var(--line);
+      padding: 4px 12px; border-radius: 100px;
+    }
+    .affiliations sup { color: var(--accent); font-weight: 600; margin-right: 3px; }
 
-    .links {
-      text-align: center;
-      margin-bottom: 36px;
-    }
+    .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
     .links a {
-      display: inline-block;
-      margin: 0 6px;
-      padding: 5px 14px;
-      border: 1px solid #333;
-      font-family: Arial, sans-serif;
-      font-size: 13px;
-      text-decoration: none;
-      color: #111;
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--sans); font-size: 14px; font-weight: 600;
+      padding: 10px 20px; border-radius: 100px;
+      background: var(--ink); color: var(--bg);
+      border: 1px solid var(--ink);
+      box-shadow: var(--shadow-sm);
+      transition: transform .18s cubic-bezier(.4,0,.2,1), box-shadow .18s, border-color .18s;
     }
-    .links a:hover { background: #f0f0f0; }
+    .links a:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); text-decoration: none; }
+    .links a.ghost { background: var(--bg-raised); color: var(--ink); border-color: var(--line-strong); }
+    .links a.ghost:hover { border-color: var(--ink-muted); }
+    .links a.disabled {
+      background: var(--bg-sunken); color: var(--ink-faint);
+      border-color: var(--line); cursor: not-allowed; box-shadow: none;
+    }
+    .links a.disabled:hover { transform: none; box-shadow: none; }
+    .links svg { width: 15px; height: 15px; flex: none; }
 
-    hr {
-      border: none;
-      border-top: 1px solid #ccc;
-      margin: 32px 0;
+    /* ── Stats band ── */
+    .stats {
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      gap: 1px; background: var(--line);
+      border: 1px solid var(--line); border-radius: var(--radius);
+      overflow: hidden; margin-top: 46px;
+      box-shadow: var(--shadow-sm);
+    }
+    .stat { background: var(--bg-raised); padding: 20px 12px; text-align: center; }
+    .stat .value {
+      font-family: var(--sans); font-size: clamp(20px, 3.4vw, 27px);
+      font-weight: 700; letter-spacing: -.03em; color: var(--ink);
+      line-height: 1.1;
+    }
+    .stat .label {
+      font-family: var(--sans); font-size: 11px; font-weight: 500;
+      color: var(--ink-muted); margin-top: 5px;
+      letter-spacing: .035em; text-transform: uppercase;
+    }
+    .stat.hl .value { color: var(--accent); }
+    @media (max-width: 700px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .stat:last-child { grid-column: 1 / -1; }
     }
 
-    /* ── Sections ── */
+    /* ══════════════════════════════════════════════
+       Sections
+       ══════════════════════════════════════════════ */
+    section { padding: 62px 0; border-bottom: 1px solid var(--line); }
+    section:last-of-type { border-bottom: none; }
+
+    .eyebrow {
+      display: block; font-family: var(--sans);
+      font-size: 11.5px; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--accent);
+      margin-bottom: 9px;
+    }
     h2 {
-      font-size: 20px;
-      font-weight: bold;
-      margin-bottom: 12px;
+      font-family: var(--serif); font-size: clamp(24px, 3.6vw, 32px);
+      font-weight: 700; letter-spacing: -.02em; line-height: 1.2;
+      margin-bottom: 14px;
+    }
+    .lede { font-size: 17.5px; color: var(--ink-soft); max-width: 68ch; }
+    p { margin-bottom: 16px; color: var(--ink-soft); max-width: 72ch; }
+    p:last-child { margin-bottom: 0; }
+    strong { color: var(--ink); font-weight: 600; }
+
+    /* ── Abstract card ── */
+    .abstract-card {
+      background: var(--bg-sunken);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 30px 32px;
+      margin-top: 22px;
+    }
+    .abstract-card p { max-width: none; }
+    @media (max-width: 600px) { .abstract-card { padding: 22px 20px; } }
+
+    /* ── Key finding callout ── */
+    .finding {
+      display: flex; gap: 16px; align-items: flex-start;
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+      border-radius: var(--radius); padding: 20px 22px; margin-top: 22px;
+    }
+    .finding .ico {
+      flex: none; width: 32px; height: 32px; border-radius: 9px;
+      background: var(--accent); color: #fff; display: grid; place-items: center;
+      font-family: var(--sans); font-weight: 700; font-size: 16px; line-height: 1;
+    }
+    .finding p {
+      margin: 0; font-family: var(--sans); font-size: 14.5px;
+      line-height: 1.65; color: var(--ink-soft); max-width: none;
     }
 
-    h3 {
-      font-size: 16px;
-      font-weight: bold;
-      margin: 16px 0 6px;
-    }
-
-    p {
-      margin-bottom: 12px;
-      color: #222;
-    }
-
-    section { margin-bottom: 40px; }
-
-    /* ── Ability pills ── */
-    .abilities {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin: 16px 0;
-    }
-    @media (max-width: 600px) { .abilities { grid-template-columns: 1fr; } }
+    /* ── Ability cards ── */
+    .abilities { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 30px; }
+    @media (max-width: 700px) { .abilities { grid-template-columns: 1fr; } }
 
     .ability-card {
-      border: 1px solid #ccc;
-      padding: 12px 14px;
-      font-family: Arial, sans-serif;
-      font-size: 13px;
+      position: relative; overflow: hidden;
+      border: 1px solid var(--line); border-radius: var(--radius);
+      background: var(--bg-raised);
+      padding: 20px 22px;
+      font-family: var(--sans);
+      transition: transform .22s cubic-bezier(.4,0,.2,1), box-shadow .22s, border-color .22s;
     }
+    .ability-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--c);
+    }
+    .ability-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--cl); }
     .ability-card .label {
-      font-weight: bold;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: .06em;
-      margin-bottom: 3px;
+      display: inline-block; font-size: 10.5px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .08em;
+      color: var(--c); background: var(--cb); border: 1px solid var(--cl);
+      padding: 2px 9px; border-radius: 100px; margin-bottom: 11px;
     }
-    .ability-card .title { font-weight: bold; margin-bottom: 4px; font-size: 13px; }
-    .ability-card .desc { color: #444; font-size: 12px; line-height: 1.45; }
+    .ability-card .title {
+      font-weight: 600; font-size: 15.5px; color: var(--ink);
+      letter-spacing: -.011em; margin-bottom: 6px; line-height: 1.35;
+    }
+    .ability-card .desc { color: var(--ink-muted); font-size: 13.5px; line-height: 1.6; }
+    .ability-card .meta {
+      margin-top: 12px; padding-top: 11px; border-top: 1px dashed var(--line);
+      font-size: 12px; color: var(--ink-faint); font-variant-numeric: tabular-nums;
+    }
+    .card-const  { --c: var(--const);  --cb: var(--const-bg);  --cl: var(--const-line); }
+    .card-unders { --c: var(--unders); --cb: var(--unders-bg); --cl: var(--unders-line); }
+    .card-reas   { --c: var(--reas);   --cb: var(--reas-bg);   --cl: var(--reas-line); }
+    .card-gen    { --c: var(--gen);    --cb: var(--gen-bg);    --cl: var(--gen-line); }
 
-    .card-const { background: #fdf0ee; }
-    .card-const .label { color: #b03020; }
-    .card-unders { background: #eef4fb; }
-    .card-unders .label { color: #1a5a9a; }
-    .card-reas { background: #fdf8ec; }
-    .card-reas .label { color: #a07010; }
-    .card-gen { background: #eef8f2; }
-    .card-gen .label { color: #1a7a40; }
+    /* ── Badges ── */
+    .b {
+      display: inline-block; padding: 1px 8px; border-radius: 100px;
+      font-family: var(--sans); font-size: 11px; font-weight: 600;
+      white-space: nowrap; border: 1px solid transparent;
+    }
+    .bc { background: var(--const-bg);  color: var(--const);  border-color: var(--const-line); }
+    .bu { background: var(--unders-bg); color: var(--unders); border-color: var(--unders-line); }
+    .br { background: var(--reas-bg);   color: var(--reas);   border-color: var(--reas-line); }
 
-    /* ── Stats row ── */
-    .stats {
-      display: flex;
-      border: 1px solid #ccc;
-      margin: 20px 0;
-      font-family: Arial, sans-serif;
+    /* ── Dataset chips ── */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+    .chip {
+      font-family: var(--sans); font-size: 13px; font-weight: 500;
+      color: var(--ink-soft); background: var(--bg-raised);
+      border: 1px solid var(--line); border-radius: 100px;
+      padding: 6px 15px; box-shadow: var(--shadow-sm);
+      transition: transform .18s, border-color .18s;
     }
-    .stat {
-      flex: 1;
-      padding: 14px 10px;
-      text-align: center;
-      border-right: 1px solid #ccc;
-    }
-    .stat:last-child { border-right: none; }
-    .stat .value { font-size: 22px; font-weight: bold; color: #333; }
-    .stat .label { font-size: 11px; color: #666; margin-top: 2px; }
-    @media (max-width: 600px) { .stats { flex-wrap: wrap; } .stat { flex: 0 0 50%; } }
+    .chip:hover { transform: translateY(-2px); border-color: var(--line-strong); }
 
-    /* ── Figures ── */
-    figure {
-      margin: 20px 0;
-      text-align: center;
+    /* ══════════════════════════════════════════════
+       Figures
+       ══════════════════════════════════════════════ */
+    figure { margin-top: 28px; }
+    .fig-frame {
+      position: relative;
+      background: var(--bg-raised);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow .25s, border-color .25s;
+      cursor: zoom-in;
     }
-    figure img {
-      max-width: 100%;
-      border: 1px solid #ddd;
+    .fig-frame:hover { box-shadow: var(--shadow-lg); border-color: var(--line-strong); }
+    .fig-frame img { display: block; width: 100%; height: auto; border-radius: 7px; }
+    .fig-frame::after {
+      content: '⤢'; position: absolute; top: 20px; right: 20px;
+      width: 30px; height: 30px; border-radius: 8px;
+      background: color-mix(in srgb, var(--bg) 85%, transparent);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--line);
+      color: var(--ink-muted); font-size: 14px;
+      display: grid; place-items: center;
+      opacity: 0; transition: opacity .22s;
     }
+    .fig-frame:hover::after { opacity: 1; }
+
     figcaption {
-      margin-top: 8px;
-      font-size: 13px;
-      color: #444;
-      text-align: left;
-      line-height: 1.5;
+      margin-top: 14px; font-family: var(--sans);
+      font-size: 13.5px; line-height: 1.65; color: var(--ink-muted);
+      padding-left: 14px; border-left: 2px solid var(--line);
     }
-    figcaption strong { color: #111; }
+    figcaption strong { color: var(--ink); font-weight: 600; }
+    figcaption em { color: var(--ink-soft); font-style: italic; font-weight: 500; }
 
-    /* ── Badge spans ── */
-    .b { display: inline-block; padding: 0 5px; font-family: Arial, sans-serif; font-size: 11px; font-weight: bold; border-radius: 2px; }
-    .bc { background: #fdf0ee; color: #b03020; }
-    .bu { background: #eef4fb; color: #1a5a9a; }
-    .br { background: #fdf8ec; color: #a07010; }
-    .bg { background: #eef8f2; color: #1a7a40; }
+    /* ── Lightbox ── */
+    #lightbox {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(8,10,14,.92);
+      backdrop-filter: blur(8px);
+      display: none; place-items: center; padding: 32px;
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: grid; animation: fade .2s ease; }
+    #lightbox img {
+      max-width: 100%; max-height: 100%;
+      border-radius: 10px; box-shadow: 0 30px 80px rgba(0,0,0,.6);
+      animation: pop .25s cubic-bezier(.4,0,.2,1);
+    }
+    #lightbox .close {
+      position: absolute; top: 20px; right: 24px;
+      font-family: var(--sans); font-size: 13px; color: #b9c0cc;
+      border: 1px solid rgba(255,255,255,.2); border-radius: 100px;
+      padding: 6px 14px; background: rgba(255,255,255,.06);
+    }
+    @keyframes fade { from { opacity: 0; } }
+    @keyframes pop  { from { opacity: 0; transform: scale(.97); } }
 
-    /* ── Table ── */
-    .table-scroll { overflow-x: auto; margin: 16px 0; }
+    /* ══════════════════════════════════════════════
+       Table
+       ══════════════════════════════════════════════ */
+    .table-card {
+      border: 1px solid var(--line); border-radius: var(--radius);
+      overflow: hidden; margin-top: 26px; box-shadow: var(--shadow-sm);
+      background: var(--bg-raised);
+    }
+    .table-scroll { overflow-x: auto; }
     table {
-      width: 100%;
-      border-collapse: collapse;
-      font-family: Arial, sans-serif;
-      font-size: 13px;
+      width: 100%; border-collapse: collapse;
+      font-family: var(--sans); font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
+      min-width: 680px;
     }
-    th, td {
-      border: 1px solid #ccc;
-      padding: 7px 10px;
-      text-align: center;
+    thead th {
+      background: var(--bg-sunken);
+      font-weight: 600; font-size: 12px; color: var(--ink-soft);
+      padding: 11px 12px; text-align: center;
+      border-bottom: 1px solid var(--line-strong);
+      white-space: nowrap;
     }
-    th { background: #f4f4f4; font-weight: bold; }
+    thead th small { display: block; font-weight: 500; font-size: 10.5px; color: var(--ink-muted); margin-top: 1px; }
+    th.g-const  { background: var(--const-bg);  color: var(--const); }
+    th.g-unders { background: var(--unders-bg); color: var(--unders); }
+    th.g-reas   { background: var(--reas-bg);   color: var(--reas); }
+    th.g-const small, th.g-unders small, th.g-reas small { color: inherit; opacity: .75; }
+
+    tbody td {
+      padding: 9px 12px; text-align: center;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-soft);
+    }
+    tbody tr:last-child td { border-bottom: none; }
     td:first-child, th:first-child { text-align: left; }
-    .row-group td { background: #f4f4f4; font-style: italic; font-size: 12px; color: #555; }
-    .row-human { color: #1a7a40; font-weight: bold; }
-    .row-best { font-weight: bold; }
+    tbody tr:not(.row-group):hover td { background: var(--bg-sunken); }
 
-    /* ── BibTeX ── */
-    pre {
-      background: #f7f7f7;
-      border: 1px solid #ccc;
-      padding: 16px 20px;
-      font-size: 13px;
-      font-family: 'Courier New', monospace;
-      white-space: pre-wrap;
-      overflow-x: auto;
-      line-height: 1.6;
+    .row-group td {
+      background: var(--bg-sunken) !important;
+      font-size: 11px; font-weight: 700; letter-spacing: .09em;
+      text-transform: uppercase; color: var(--ink-faint);
+      padding: 8px 12px;
+      border-top: 1px solid var(--line);
+    }
+    .row-human td { background: var(--gen-bg) !important; color: var(--gen); font-weight: 600; }
+    .row-best td { font-weight: 600; color: var(--ink); }
+    .row-best td:first-child::after {
+      content: 'best'; margin-left: 8px;
+      font-size: 9.5px; font-weight: 700; letter-spacing: .06em;
+      text-transform: uppercase; color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+      padding: 1px 7px; border-radius: 100px; vertical-align: 1px;
+    }
+    .rank { color: var(--ink-faint); font-size: 12.5px; }
+
+    .table-note {
+      font-family: var(--sans); font-size: 12px; color: var(--ink-muted);
+      margin-top: 10px; line-height: 1.6; max-width: none;
     }
 
+    /* ══════════════════════════════════════════════
+       BibTeX
+       ══════════════════════════════════════════════ */
+    .code-card {
+      border: 1px solid var(--line); border-radius: var(--radius);
+      overflow: hidden; margin-top: 24px; background: var(--bg-sunken);
+      box-shadow: var(--shadow-sm);
+    }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 12px 9px 16px;
+      background: var(--bg-raised); border-bottom: 1px solid var(--line);
+      font-family: var(--sans); font-size: 12px; font-weight: 600;
+      color: var(--ink-muted); letter-spacing: .04em; text-transform: uppercase;
+    }
+    .copy-btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600;
+      color: var(--ink-soft); background: var(--bg-sunken);
+      border: 1px solid var(--line); border-radius: 7px;
+      padding: 5px 12px; cursor: pointer; text-transform: none; letter-spacing: 0;
+      transition: color .18s, border-color .18s, background .18s;
+    }
+    .copy-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+    .copy-btn.done { color: var(--gen); border-color: var(--gen-line); background: var(--gen-bg); }
+    pre {
+      margin: 0; padding: 18px 20px;
+      font-family: var(--mono); font-size: 12.5px; line-height: 1.75;
+      color: var(--ink-soft); overflow-x: auto; white-space: pre;
+    }
+
+    /* ══════════════════════════════════════════════
+       Footer
+       ══════════════════════════════════════════════ */
     footer {
-      text-align: center;
-      font-size: 12px;
-      color: #888;
-      border-top: 1px solid #ccc;
-      padding-top: 24px;
-      font-family: Arial, sans-serif;
+      border-top: 1px solid var(--line);
+      background: var(--bg-sunken);
+      padding: 40px 0 46px; text-align: center;
+      font-family: var(--sans);
+    }
+    .foot-orgs {
+      display: flex; flex-wrap: wrap; justify-content: center;
+      gap: 10px 22px; font-size: 13px; color: var(--ink-soft);
+      font-weight: 500; margin-bottom: 14px;
+    }
+    .foot-note { font-size: 12px; color: var(--ink-faint); }
+
+    /* ── Reveal on scroll ── */
+    .reveal { opacity: 0; transform: translateY(18px); }
+    .reveal.in {
+      opacity: 1; transform: none;
+      transition: opacity .6s ease, transform .6s cubic-bezier(.4,0,.2,1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+      .reveal { opacity: 1; transform: none; }
     }
   </style>
 </head>
 <body>
-<div class="container">
 
-  <!-- ── Title & Authors ── -->
-  <h1>DriveSpatial: A Benchmark for Spatiotemporal Intelligence in VLMs for Autonomous Driving</h1>
+<div id="progress"></div>
 
-  <p class="authors">
-    Hao Vo<sup>1</sup>, Khoa Vo<sup>1</sup>, Phu Loc Nguyen<sup>1</sup>, Sieu Tran<sup>1</sup>, Duc Minh Nguyen<sup>1</sup>, Ngo Xuan Cuong<sup>1</sup>,
-    Gladys Gawugah<sup>1</sup>, Sreevenkata Anjani Tishita Godavarthi<sup>1</sup>, Chase Rainwater<sup>1</sup>,
-    Nghi D. Q. Bui<sup>2</sup>, Anh Nguyen<sup>3</sup>, Duy Minh Ho Nguyen<sup>4</sup>, Ngan Le<sup>1</sup>
-  </p>
-
-  <p class="affiliations">
-    <sup>1</sup>University of Arkansas, USA &nbsp;&nbsp;
-    <sup>2</sup>Google Research, Google &nbsp;&nbsp;
-    <sup>3</sup>University of Liverpool, UK &nbsp;&nbsp;
-    <sup>4</sup>Max Planck Research School for Intelligent Systems &nbsp;&nbsp;
-  </p>
-
-  <div class="links">
-    <a href="#">Paper</a>
-    <a href="#">arXiv</a>
-    <a href="#">Code</a>
-    <a href="#">Dataset</a>
-    <a href="#bibtex">BibTeX</a>
-  </div>
-
-  <hr />
-
-  <!-- ── Teaser ── -->
-  <figure>
-    <img src="assets/teaser.png" alt="DriveSpatial overview" />
-    <figcaption>
-      <strong>Overview of DriveSpatial.</strong>
-      <em>(Top)</em> Spatiotemporal intelligence in driving mirrors human cognition: multi-view observations are used to construct an internal scene representation (<em>Cognitive Scene Construction</em>), infer spatial relationships (<em>Multi-view Relational Understanding</em>), and connect percepts across time (<em>Temporal Reasoning</em>).
-      <em>(Bottom left)</em> DriveSpatial covers 20 tasks from four core abilities across five AD datasets.
-      <em>(Bottom right)</em> Representative questions from three ability categories.
-    </figcaption>
-  </figure>
-
-  <!-- <div class="stats">
-    <div class="stat"><div class="value">15.6K</div><div class="label">QA pairs</div></div>
-    <div class="stat"><div class="value">20</div><div class="label">Tasks</div></div>
-    <div class="stat"><div class="value">5</div><div class="label">AD datasets</div></div>
-    <div class="stat"><div class="value">15</div><div class="label">VLMs evaluated</div></div>
-    <div class="stat"><div class="value">28.4pt</div><div class="label">Human–model gap</div></div>
-  </div> -->
-
-  <hr />
-
-  <!-- ── Abstract ── -->
-  <section id="abstract">
-    <h2>Abstract</h2>
-    <p>
-      Spatiotemporal intelligence in autonomous driving (AD) requires an agent to integrate multi-view observations into a coherent scene representation, maintain object continuity across viewpoints and time, and reason about spatial relations, interactions, and future dynamics. However, existing AD vision-language benchmarks largely focus on single-view, static, ego-centric, or single-source question answering, leaving it unclear whether current Vision-Language Models (VLMs) can truly construct and reason over dynamic driving scenes.
-    </p>
-    <p>
-      We introduce <strong>DriveSpatial</strong>, a benchmark of 15.6K human-verified QA pairs across 20 tasks from five large-scale AD datasets. DriveSpatial evaluates four abilities: <em>Cognitive Scene Construction</em>, <em>Multi-view Relational Understanding</em>, <em>Temporal Reasoning</em>, and <em>Generalization</em>. Unlike prior benchmarks, DriveSpatial is generated from a dynamic multi-relational scene graph encoding object states, spatial relations, interactions, camera visibility, and temporal correspondences, enabling QA pairs that enforce genuine cross-view and spatiotemporal reasoning.
-    </p>
-    <p>
-      Evaluating 15 representative VLMs reveals a substantial human–model gap: the strongest model trails humans by 28.4 points, with <em>Cognitive Scene Construction</em> as the key bottleneck. Language-only prompting is insufficient, while explicit BEV grounding consistently improves performance.
-    </p>
-
-    <!-- <div class="abilities">
-      <div class="ability-card card-const">
-        <div class="label">Const.</div>
-        <div class="title">Cognitive Scene Construction</div>
-        <div class="desc">Build an internal representation from multi-view observations. (5 tasks, 47.4% of pairs)</div>
-      </div>
-      <div class="ability-card card-unders">
-        <div class="label">Unders.</div>
-        <div class="title">Multi-view Relational Understanding</div>
-        <div class="desc">Reason about spatial relationships across multiple viewpoints. (9 tasks, 35.2% of pairs)</div>
-      </div>
-      <div class="ability-card card-reas">
-        <div class="label">Reas.</div>
-        <div class="title">Temporal Reasoning</div>
-        <div class="desc">Infer causal dynamics and anticipate future events. (6 tasks, 17.4% of pairs)</div>
-      </div>
-      <div class="ability-card card-gen">
-        <div class="label">Gen.</div>
-        <div class="title">Generalization</div>
-        <div class="desc">Reliability of the above abilities across diverse datasets and conditions.</div>
-      </div>
-    </div> -->
-  </section>
-
-  <hr />
-
-  <!-- ── Question Examples ── -->
-  <section id="examples">
-    <h2>Question Examples</h2>
-    <p>
-      Representative samples from nine of the 20 tasks, grouped by ability. Each question requires integrating multi-view camera inputs, with correct answers shown in green in the original paper.
-    </p>
-    <figure>
-      <img src="assets/question_samples.png" alt="Question samples" />
-      <figcaption>
-        <strong>Question samples from DriveSpatial</strong> across nine tasks.
-        Grouped by ability:
-        <span class="b bc">Const.</span>
-        <span class="b bu">Unders.</span>
-        <span class="b br">Reas.</span>
-      </figcaption>
-    </figure>
-  </section>
-
-  <hr />
-
-  <!-- ── Dataset Statistics ── -->
-  <section id="statistics">
-    <h2>Dataset Statistics</h2>
-    <p>
-      Built from five large-scale AD datasets — nuScenes, Waymo, TruckScenes, AV2, and ONCE — spanning car and truck platforms across diverse weather conditions, scene layouts, and times of day.
-    </p>
-    <figure>
-      <img src="assets/data_statistic.png" alt="Dataset statistics" />
-      <figcaption>
-        <strong>DriveSpatial statistics.</strong>
-        <em>(Left)</em> Sunburst view of 20 tasks under abilities
-        <span class="b bc">Const.</span> <span class="b bu">Unders.</span> <span class="b br">Reas.</span>
-        <em>(Right)</em> Scene-level diversity: nine weather conditions, three periods of day, seven scene types.
-      </figcaption>
-    </figure>
-  </section>
-
-  <hr />
-
-  <!-- ── Framework ── -->
-  <section id="method">
-    <h2>Benchmark Construction Framework</h2>
-    <p>
-      DriveSpatial is built through a four-stage pipeline with human-in-the-loop verification at both the metadata and QA generation stages.
-    </p>
-    <figure>
-      <img src="assets/pipeline.png" alt="Benchmark construction pipeline" />
-      <figcaption>
-        <strong>Construction pipeline.</strong>
-        (1) Data collection and calibration across five AD datasets;
-        (2) Metadata completion (weather, time of day, scene type) via SigLIP-2 and Qwen3-VL with expert verification;
-        (3) Dynamic multi-relational scene graph construction encoding spatial, interaction, action, and temporal edges;
-        (4) QA generation and expert verification enforcing cross-view and spatiotemporal constraints.
-      </figcaption>
-    </figure>
-  </section>
-
-  <hr />
-
-  <!-- ── Main Results ── -->
-  <section id="results">
-    <h2>Main Results</h2>
-    <p>
-      Results on DriveSpatial for 15 VLMs across three model groups. Human upper-bound is measured on DriveSpatial-<em>mini</em> (1,000 stratified questions). ‡ denotes models evaluated on DriveSpatial-<em>mini</em>.
-    </p>
-
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th rowspan="2">Method</th>
-            <th rowspan="2">Rank</th>
-            <th rowspan="2">Avg.</th>
-            <th style="background:#fdf0ee">Const.<br/><small>Acc ↑</small></th>
-            <th style="background:#eef4fb">Unders.<br/><small>Acc ↑</small></th>
-            <th style="background:#eef4fb">Unders.<br/><small>RMSE ↓</small></th>
-            <th style="background:#fdf8ec">Reas.<br/><small>Acc ↑</small></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr class="row-group"><td colspan="7">Baselines</td></tr>
-          <tr>
-            <td>Random</td><td>13</td><td>26.33</td><td>25.37</td><td>28.24</td><td>—</td><td>25.39</td>
-          </tr>
-          <tr>
-            <td>Frequency</td><td>8</td><td>32.45</td><td>32.94</td><td>33.89</td><td>—</td><td>30.51</td>
-          </tr>
-          <tr class="row-human">
-            <td>Human ‡</td><td>1</td><td>83.39</td><td>86.20</td><td>85.62</td><td>10.62</td><td>88.96</td>
-          </tr>
-
-          <tr class="row-group"><td colspan="7">Proprietary</td></tr>
-          <tr>
-            <td>GPT-4o ‡</td><td>3</td><td>51.37</td><td>48.22</td><td>59.84</td><td>12.71</td><td>58.76</td>
-          </tr>
-          <tr class="row-best">
-            <td>GPT-5 ‡</td><td>2</td><td>54.98</td><td>55.20</td><td>62.45</td><td>10.41</td><td>57.69</td>
-          </tr>
-          <tr>
-            <td>Gemini-2 Pro ‡</td><td>4</td><td>47.26</td><td>44.09</td><td>58.51</td><td>13.20</td><td>52.38</td>
-          </tr>
-
-          <tr class="row-group"><td colspan="7">Generalist — Image-based</td></tr>
-          <tr>
-            <td>LLaVA-Onevision-7B</td><td>10</td><td>28.65</td><td>33.73</td><td>27.64</td><td>15.76</td><td>40.34</td>
-          </tr>
-          <tr>
-            <td>DeepSeek-VL2-Small</td><td>14</td><td>24.88</td><td>23.92</td><td>26.60</td><td>15.15</td><td>39.26</td>
-          </tr>
-          <tr>
-            <td>Gemma-3-12B-it</td><td>7</td><td>35.25</td><td>35.55</td><td>44.05</td><td>14.65</td><td>40.80</td>
-          </tr>
-          <tr>
-            <td>InternVL-3.5 8B</td><td>6</td><td>36.73</td><td>39.00</td><td>44.15</td><td>14.26</td><td>41.31</td>
-          </tr>
-          <tr>
-            <td>InternVL-3 8B</td><td>16</td><td>24.20</td><td>30.63</td><td>27.26</td><td>15.95</td><td>30.65</td>
-          </tr>
-          <tr class="row-best">
-            <td>Qwen3-VL 8B</td><td>5</td><td>42.24</td><td>42.76</td><td>50.62</td><td>14.32</td><td>47.66</td>
-          </tr>
-
-          <tr class="row-group"><td colspan="7">Generalist — Video-based</td></tr>
-          <tr>
-            <td>LongVA-7B</td><td>12</td><td>25.91</td><td>26.84</td><td>35.90</td><td>20.26</td><td>35.25</td>
-          </tr>
-          <tr>
-            <td>LLaVA-Video-7B</td><td>13</td><td>25.24</td><td>26.94</td><td>27.57</td><td>15.68</td><td>36.89</td>
-          </tr>
-
-          <tr class="row-group"><td colspan="7">Specialist</td></tr>
-          <tr>
-            <td>RoboTron-Drive</td><td>18</td><td>23.14</td><td>24.31</td><td>21.03</td><td>15.49</td><td>39.56</td>
-          </tr>
-          <tr>
-            <td>Ego3D</td><td>11</td><td>26.48</td><td>30.21</td><td>30.67</td><td>15.95</td><td>34.53</td>
-          </tr>
-          <tr>
-            <td>SpaceThinker</td><td>17</td><td>24.53</td><td>27.16</td><td>31.74</td><td>16.96</td><td>31.65</td>
-          </tr>
-          <tr>
-            <td>SenseNova-SI</td><td>9</td><td>30.54</td><td>37.91</td><td>36.25</td><td>15.25</td><td>32.73</td>
-          </tr>
-        </tbody>
-      </table>
+<!-- ══════════ Nav ══════════ -->
+<nav id="nav">
+  <div class="nav-inner">
+    <a href="#top" class="nav-brand">DriveSpatial</a>
+    <div class="nav-links">
+      <a href="#abstract">Abstract</a>
+      <a href="#abilities">Abilities</a>
+      <a href="#examples">Examples</a>
+      <a href="#statistics">Data</a>
+      <a href="#method">Pipeline</a>
+      <a href="#results">Results</a>
+      <a href="#bibtex">BibTeX</a>
     </div>
-    <p style="font-size:12px; color:#666; margin-top:6px;">
-      ‡ Evaluated on DriveSpatial-<em>mini</em>. Avg. = (Const.Acc + Unders.Acc − Unders.RMSE + Reas.Acc) / 3.
+    <button class="theme-btn" id="theme-toggle" aria-label="Toggle color theme" title="Toggle light / dark">
+      <svg id="icon-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+</nav>
+
+<!-- ══════════ Hero ══════════ -->
+<header class="hero" id="top">
+  <div class="wrap hero-inner">
+
+    <!-- <div class="venue-pill"><span class="dot"></span> Benchmark · Vision-Language Models</div> -->
+
+    <h1><span class="mark">DriveSpatial</span>: A Benchmark for Spatiotemporal Intelligence in VLMs for Autonomous Driving</h1>
+
+    <!-- <p class="subtitle">
+      15.6K human-verified QA pairs probing whether Vision-Language Models can construct
+      and reason over dynamic, multi-view driving scenes.
+    </p> -->
+
+    <p class="authors">
+      Hao Vo<sup>1</sup>, Khoa Vo<sup>1</sup>, Phu Loc Nguyen<sup>1</sup>, Sieu Tran<sup>1</sup>, Duc Minh Nguyen<sup>1</sup>, Ngo Xuan Cuong<sup>1</sup>,
+      Gladys Gawugah<sup>1</sup>, Sreevenkata Anjani Tishita Godavarthi<sup>1</sup>, Chase Rainwater<sup>1</sup>,
+      Nghi D. Q. Bui<sup>2</sup>, Anh Nguyen<sup>3</sup>, Duy Minh Ho Nguyen<sup>4</sup>, Ngan Le<sup>1</sup>
     </p>
 
-    <figure>
-      <img src="assets/generalization.png" alt="Per-source generalization" style="max-width:560px;" />
-      <figcaption>
-        <strong>Per-source generalization.</strong>
-        Best-performing model per group across five data sources. Human performance is stable across sources; VLM performance drops notably on ONCE.
-      </figcaption>
-    </figure>
-  </section>
+    <div class="affiliations">
+      <span><sup>1</sup>University of Arkansas, USA</span>
+      <span><sup>2</sup>Google Research</span>
+      <span><sup>3</sup>University of Liverpool, UK</span>
+      <span><sup>4</sup>Max Planck Research School for Intelligent Systems</span>
+    </div>
 
-  <hr />
+    <div class="links">
+      <a href="https://arxiv.org/abs/2605.23176" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8M10 9H8"/></svg>
+        arXiv
+      </a>
+      <a class="ghost" href="https://huggingface.co/datasets/haov3830/DriveSpatial" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+        Dataset
+      </a>
+      <a class="disabled" href="#" onclick="return false;" aria-disabled="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
+        Code · Coming soon
+      </a>
+      <a class="ghost" href="#bibtex">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        BibTeX
+      </a>
+    </div>
 
-  <!-- ── BibTeX ── -->
-  <section id="bibtex">
-    <h2>BibTeX</h2>
-    <pre>@article{vo2026drivespatial,
-  title   = {DriveSpatial: A Benchmark for Spatiotemporal Intelligence in VLMs for Autonomous Driving},
+    <div class="stats reveal">
+      <div class="stat"><div class="value">15.6K</div><div class="label">QA pairs</div></div>
+      <div class="stat"><div class="value">20</div><div class="label">Tasks</div></div>
+      <div class="stat"><div class="value">5</div><div class="label">AD datasets</div></div>
+      <div class="stat"><div class="value">15</div><div class="label">VLMs evaluated</div></div>
+      <div class="stat hl"><div class="value">28.4<span style="font-size:.62em">pt</span></div><div class="label">Human–model gap</div></div>
+    </div>
+
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <!-- ══════════ Teaser ══════════ -->
+    <section id="overview" class="reveal">
+      <span class="eyebrow">Overview</span>
+      <h2>Driving requires more than seeing</h2>
+      <p class="lede">
+        An agent must fuse multi-view observations into one coherent scene, keep objects identified as they cross
+        viewpoints and frames, and reason about how that scene will evolve.
+      </p>
+      <figure>
+        <div class="fig-frame"><img src="assets/teaser.png" alt="DriveSpatial overview" loading="lazy" /></div>
+        <figcaption>
+          <strong>Overview of DriveSpatial.</strong>
+          <em>(Top)</em> Spatiotemporal intelligence in driving mirrors human cognition: multi-view observations are used to construct an internal scene representation (<em>Cognitive Scene Construction</em>), infer spatial relationships (<em>Multi-view Relational Understanding</em>), and connect percepts across time (<em>Temporal Reasoning</em>).
+          <em>(Bottom left)</em> DriveSpatial covers 20 tasks from four core abilities across five AD datasets.
+          <em>(Bottom right)</em> Representative questions from three ability categories.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ══════════ Abstract ══════════ -->
+    <section id="abstract" class="reveal">
+      <span class="eyebrow">Abstract</span>
+      <h2>Abstract</h2>
+
+      <div class="abstract-card">
+        <p>
+          Spatiotemporal intelligence in autonomous driving (AD) requires an agent to integrate multi-view observations into a coherent scene representation, maintain object continuity across viewpoints and time, and reason about spatial relations, interactions, and future dynamics. However, existing AD vision-language benchmarks largely focus on single-view, static, ego-centric, or single-source question answering, leaving it unclear whether current Vision-Language Models (VLMs) can truly construct and reason over dynamic driving scenes.
+        </p>
+        <p>
+          We introduce <strong>DriveSpatial</strong>, a benchmark of 15.6K human-verified QA pairs across 20 tasks from five large-scale AD datasets. DriveSpatial evaluates four abilities: <em>Cognitive Scene Construction</em>, <em>Multi-view Relational Understanding</em>, <em>Temporal Reasoning</em>, and <em>Generalization</em>. Unlike prior benchmarks, DriveSpatial is generated from a dynamic multi-relational scene graph encoding object states, spatial relations, interactions, camera visibility, and temporal correspondences, enabling QA pairs that enforce genuine cross-view and spatiotemporal reasoning.
+        </p>
+        <p>
+          Evaluating 15 representative VLMs reveals a substantial human–model gap: the strongest model trails humans by 28.4 points, with <em>Cognitive Scene Construction</em> as the key bottleneck. Language-only prompting is insufficient, while explicit BEV grounding consistently improves performance.
+        </p>
+      </div>
+
+      <!-- <div class="finding">
+        <div class="ico">!</div>
+        <p>
+          <strong>Key finding.</strong> The strongest model reaches 54.98 average against a human upper bound of 83.39.
+          Scene construction — not language or task format — is where models break down, and explicit BEV grounding is
+          the intervention that consistently helps.
+        </p>
+      </div> -->
+    </section>
+
+    <!-- ══════════ Abilities ══════════ -->
+    <section id="abilities" class="reveal">
+      <span class="eyebrow">Taxonomy</span>
+      <h2>Four core abilities, 20 tasks</h2>
+      <p class="lede">
+        Every question is generated from a dynamic multi-relational scene graph and mapped to one ability,
+        so failures are attributable rather than aggregate.
+      </p>
+
+      <div class="abilities">
+        <div class="ability-card card-const">
+          <div class="label">Const.</div>
+          <div class="title">Cognitive Scene Construction</div>
+          <div class="desc">Build an internal representation of the scene from multi-view observations — object presence, layout, and identity across cameras.</div>
+          <div class="meta">5 tasks · 47.4% of pairs</div>
+        </div>
+        <div class="ability-card card-unders">
+          <div class="label">Unders.</div>
+          <div class="title">Multi-view Relational Understanding</div>
+          <div class="desc">Reason about spatial relationships, distances, and interactions that span multiple viewpoints simultaneously.</div>
+          <div class="meta">9 tasks · 35.2% of pairs</div>
+        </div>
+        <div class="ability-card card-reas">
+          <div class="label">Reas.</div>
+          <div class="title">Temporal Reasoning</div>
+          <div class="desc">Connect percepts across frames to infer causal dynamics, track motion, and anticipate future events.</div>
+          <div class="meta">6 tasks · 17.4% of pairs</div>
+        </div>
+        <div class="ability-card card-gen">
+          <div class="label">Gen.</div>
+          <div class="title">Generalization</div>
+          <div class="desc">Reliability of the three abilities above across diverse datasets, sensor platforms, weather, and times of day.</div>
+          <div class="meta">Measured across 5 sources</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ Question examples ══════════ -->
+    <section id="examples" class="reveal">
+      <span class="eyebrow">Benchmark</span>
+      <h2>Question examples</h2>
+      <p class="lede">
+        Representative samples from nine of the 20 tasks, grouped by ability. Each question requires integrating
+        multi-view camera inputs; correct answers are shown in green.
+      </p>
+      <figure>
+        <div class="fig-frame"><img src="assets/question_samples.png" alt="Question samples" loading="lazy" /></div>
+        <figcaption>
+          <strong>Question samples from DriveSpatial</strong> across nine tasks, grouped by ability:
+          <span class="b bc">Const.</span>
+          <span class="b bu">Unders.</span>
+          <span class="b br">Reas.</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ══════════ Statistics ══════════ -->
+    <section id="statistics" class="reveal">
+      <span class="eyebrow">Statistics</span>
+      <h2>Built from five large-scale AD datasets</h2>
+      <p class="lede">
+        Spanning car and truck platforms across diverse weather conditions, scene layouts, and times of day.
+      </p>
+
+      <div class="chips">
+        <span class="chip">nuScenes</span>
+        <span class="chip">Waymo</span>
+        <span class="chip">TruckScenes</span>
+        <span class="chip">AV2</span>
+        <span class="chip">ONCE</span>
+      </div>
+
+      <figure>
+        <div class="fig-frame"><img src="assets/data_statistic.png" alt="Dataset statistics" loading="lazy" /></div>
+        <figcaption>
+          <strong>DriveSpatial statistics.</strong>
+          <em>(Left)</em> Sunburst view of 20 tasks under abilities
+          <span class="b bc">Const.</span> <span class="b bu">Unders.</span> <span class="b br">Reas.</span>
+          <em>(Right)</em> Scene-level diversity: nine weather conditions, three periods of day, seven scene types.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ══════════ Pipeline ══════════ -->
+    <section id="method" class="reveal">
+      <span class="eyebrow">Method</span>
+      <h2>Benchmark construction framework</h2>
+      <p class="lede">
+        A four-stage pipeline with human-in-the-loop verification at both the metadata and QA generation stages.
+      </p>
+      <figure>
+        <div class="fig-frame"><img src="assets/pipeline.png" alt="Benchmark construction pipeline" loading="lazy" /></div>
+        <figcaption>
+          <strong>Construction pipeline.</strong>
+          <em>(1)</em> Data collection and calibration across five AD datasets;
+          <em>(2)</em> Metadata completion (weather, time of day, scene type) via SigLIP-2 and Qwen3-VL with expert verification;
+          <em>(3)</em> Dynamic multi-relational scene graph construction encoding spatial, interaction, action, and temporal edges;
+          <em>(4)</em> QA generation and expert verification enforcing cross-view and spatiotemporal constraints.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ══════════ Results ══════════ -->
+    <section id="results" class="reveal">
+      <span class="eyebrow">Evaluation</span>
+      <h2>Main results</h2>
+      <p class="lede">
+        Fifteen VLMs across three model groups. The human upper bound is measured on DriveSpatial-<em>mini</em>
+        (1,000 stratified questions); ‡ marks models evaluated on that same subset.
+      </p>
+
+      <div class="table-card">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th rowspan="2">Method</th>
+                <th rowspan="2">Rank</th>
+                <th rowspan="2">Avg.</th>
+                <th class="g-const">Const.<small>Acc ↑</small></th>
+                <th class="g-unders">Unders.<small>Acc ↑</small></th>
+                <th class="g-unders">Unders.<small>RMSE ↓</small></th>
+                <th class="g-reas">Reas.<small>Acc ↑</small></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="row-group"><td colspan="7">Baselines</td></tr>
+              <tr><td>Random</td><td class="rank">13</td><td>26.33</td><td>25.37</td><td>28.24</td><td>—</td><td>25.39</td></tr>
+              <tr><td>Frequency</td><td class="rank">8</td><td>32.45</td><td>32.94</td><td>33.89</td><td>—</td><td>30.51</td></tr>
+              <tr class="row-human"><td>Human ‡</td><td>1</td><td>83.39</td><td>86.20</td><td>85.62</td><td>10.62</td><td>88.96</td></tr>
+
+              <tr class="row-group"><td colspan="7">Proprietary</td></tr>
+              <tr><td>GPT-4o ‡</td><td class="rank">3</td><td>51.37</td><td>48.22</td><td>59.84</td><td>12.71</td><td>58.76</td></tr>
+              <tr class="row-best"><td>GPT-5 ‡</td><td class="rank">2</td><td>54.98</td><td>55.20</td><td>62.45</td><td>10.41</td><td>57.69</td></tr>
+              <tr><td>Gemini-2 Pro ‡</td><td class="rank">4</td><td>47.26</td><td>44.09</td><td>58.51</td><td>13.20</td><td>52.38</td></tr>
+
+              <tr class="row-group"><td colspan="7">Generalist — Image-based</td></tr>
+              <tr><td>LLaVA-Onevision-7B</td><td class="rank">10</td><td>28.65</td><td>33.73</td><td>27.64</td><td>15.76</td><td>40.34</td></tr>
+              <tr><td>DeepSeek-VL2-Small</td><td class="rank">14</td><td>24.88</td><td>23.92</td><td>26.60</td><td>15.15</td><td>39.26</td></tr>
+              <tr><td>Gemma-3-12B-it</td><td class="rank">7</td><td>35.25</td><td>35.55</td><td>44.05</td><td>14.65</td><td>40.80</td></tr>
+              <tr><td>InternVL-3.5 8B</td><td class="rank">6</td><td>36.73</td><td>39.00</td><td>44.15</td><td>14.26</td><td>41.31</td></tr>
+              <tr><td>InternVL-3 8B</td><td class="rank">16</td><td>24.20</td><td>30.63</td><td>27.26</td><td>15.95</td><td>30.65</td></tr>
+              <tr class="row-best"><td>Qwen3-VL 8B</td><td class="rank">5</td><td>42.24</td><td>42.76</td><td>50.62</td><td>14.32</td><td>47.66</td></tr>
+
+              <tr class="row-group"><td colspan="7">Generalist — Video-based</td></tr>
+              <tr><td>LongVA-7B</td><td class="rank">12</td><td>25.91</td><td>26.84</td><td>35.90</td><td>20.26</td><td>35.25</td></tr>
+              <tr><td>LLaVA-Video-7B</td><td class="rank">13</td><td>25.24</td><td>26.94</td><td>27.57</td><td>15.68</td><td>36.89</td></tr>
+
+              <tr class="row-group"><td colspan="7">Specialist</td></tr>
+              <tr><td>RoboTron-Drive</td><td class="rank">18</td><td>23.14</td><td>24.31</td><td>21.03</td><td>15.49</td><td>39.56</td></tr>
+              <tr><td>Ego3D</td><td class="rank">11</td><td>26.48</td><td>30.21</td><td>30.67</td><td>15.95</td><td>34.53</td></tr>
+              <tr><td>SpaceThinker</td><td class="rank">17</td><td>24.53</td><td>27.16</td><td>31.74</td><td>16.96</td><td>31.65</td></tr>
+              <tr><td>SenseNova-SI</td><td class="rank">9</td><td>30.54</td><td>37.91</td><td>36.25</td><td>15.25</td><td>32.73</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="table-note">
+        ‡ Evaluated on DriveSpatial-<em>mini</em>. &nbsp;Avg. = (Const.Acc + Unders.Acc − Unders.RMSE + Reas.Acc) / 3.
+      </p>
+
+      <figure>
+        <div class="fig-frame" style="max-width:620px; margin:0 auto;"><img src="assets/generalization.png" alt="Per-source generalization" loading="lazy" /></div>
+        <figcaption style="max-width:620px; margin-left:auto; margin-right:auto;">
+          <strong>Per-source generalization.</strong>
+          Best-performing model per group across five data sources. Human performance is stable across sources;
+          VLM performance drops notably on ONCE.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ══════════ BibTeX ══════════ -->
+    <section id="bibtex" class="reveal">
+      <span class="eyebrow">Citation</span>
+      <h2>BibTeX</h2>
+
+      <div class="code-card">
+        <div class="code-head">
+          <span>Cite this work</span>
+          <button class="copy-btn" id="copy-bib">Copy</button>
+        </div>
+        <pre id="bib">@article{vo2026drivespatial,
+  title   = {DriveSpatial: A Benchmark for Spatiotemporal Intelligence
+             in VLMs for Autonomous Driving},
   author  = {Vo, Hao and Vo, Khoa and Nguyen, Phu Loc and Tran, Sieu and
              Nguyen, Duc Minh and Cuong, Ngo Xuan and Gawugah, Gladys and
              Godavarthi, Sreevenkata Anjani Tishita and Rainwater, Chase and
-             Bui, Nghi D. Q. and Nguyen, Anh and Ho Nguyen, Duy Minh and Le, Ngan},
+             Bui, Nghi D. Q. and others},
+  journal = {arXiv preprint arXiv:2605.23176},
   year    = {2026}
 }</pre>
-  </section>
+      </div>
+    </section>
 
-  <hr />
+  </div>
+</main>
 
-  <footer>
-    University of Arkansas &nbsp;·&nbsp; Google Research &nbsp;·&nbsp; University of Liverpool &nbsp;·&nbsp; University of Stuttgart &nbsp;·&nbsp; DFKI
-  </footer>
+<footer>
+  <div class="wrap">
+    <div class="foot-orgs">
+      <span>University of Arkansas</span>
+      <span>Google Research</span>
+      <span>University of Liverpool</span>
+      <span>Max Planck Research School for Intelligent Systems</span>
+    </div>
+    <div class="foot-note">© 2026 DriveSpatial</div>
+  </div>
+</footer>
 
-</div>
+<!-- ══════════ Lightbox ══════════ -->
+<div id="lightbox"><span class="close">Esc to close</span><img alt="" /></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── Theme ── */
+  var root = document.documentElement;
+  var icon = document.getElementById('icon-theme');
+  var MOON = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  var SUN  = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+
+  function isDark() {
+    var set = root.getAttribute('data-theme');
+    if (set) return set === 'dark';
+    return matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  function syncIcon() { icon.innerHTML = isDark() ? SUN : MOON; }
+
+  try {
+    var saved = localStorage.getItem('ds-theme');
+    if (saved) root.setAttribute('data-theme', saved);
+  } catch (e) {}
+  syncIcon();
+
+  document.getElementById('theme-toggle').addEventListener('click', function () {
+    var next = isDark() ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('ds-theme', next); } catch (e) {}
+    syncIcon();
+  });
+
+  /* ── Scroll progress + nav visibility ── */
+  var nav = document.getElementById('nav');
+  var bar = document.getElementById('progress');
+  var ticking = false;
+
+  function onScroll() {
+    var y = window.scrollY || window.pageYOffset;
+    var h = document.body.scrollHeight - window.innerHeight;
+    bar.style.width = (h > 0 ? (y / h) * 100 : 0) + '%';
+    nav.classList.toggle('visible', y > 340);
+    ticking = false;
+  }
+  addEventListener('scroll', function () {
+    if (!ticking) { requestAnimationFrame(onScroll); ticking = true; }
+  }, { passive: true });
+  onScroll();
+
+  /* ── Active section highlight + reveal ── */
+  var links = [].slice.call(document.querySelectorAll('.nav-links a'));
+
+  if ('IntersectionObserver' in window) {
+    var targets = links
+      .map(function (a) { return document.querySelector(a.getAttribute('href')); })
+      .filter(Boolean);
+
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        links.forEach(function (a) {
+          a.classList.toggle('active', a.getAttribute('href') === '#' + en.target.id);
+        });
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    targets.forEach(function (t) { spy.observe(t); });
+
+    var rev = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add('in'); rev.unobserve(en.target); }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.04 });
+    document.querySelectorAll('.reveal').forEach(function (el) { rev.observe(el); });
+  } else {
+    document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in'); });
+  }
+
+  /* ── Lightbox ── */
+  var lb = document.getElementById('lightbox');
+  var lbImg = lb.querySelector('img');
+
+  document.querySelectorAll('.fig-frame').forEach(function (f) {
+    f.addEventListener('click', function () {
+      var img = f.querySelector('img');
+      lbImg.src = img.src;
+      lbImg.alt = img.alt;
+      lb.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    });
+  });
+  function closeLb() {
+    lb.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  lb.addEventListener('click', closeLb);
+  addEventListener('keydown', function (e) { if (e.key === 'Escape') closeLb(); });
+
+  /* ── Copy BibTeX ── */
+  var btn = document.getElementById('copy-bib');
+  btn.addEventListener('click', function () {
+    var text = document.getElementById('bib').textContent;
+    var done = function () {
+      btn.textContent = 'Copied ✓';
+      btn.classList.add('done');
+      setTimeout(function () { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1800);
+    };
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(done, function () {});
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
